@@ -1,0 +1,29 @@
+name: publish-build
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack the build into the repository root
+        run: |
+          set -euo pipefail
+          zipfile=$(ls -1 ./*.zip | head -1)
+          echo "archive: $zipfile"
+          rm -rf /tmp/build
+          mkdir -p /tmp/build
+          unzip -q "$zipfile" -d /tmp/build
+          rm -f "$zipfile"
+          cp -a /tmp/build/. .
+          find . -path ./.git -prune -o -type f -print | sort
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "Ahmed-Reda-Elmekawy"
+          git config user.email "125227910+Ahmed-Reda-Elmekawy@users.noreply.github.com"
+          git add -A
+          git commit -m "Publish the dashboard build"
+          git push
