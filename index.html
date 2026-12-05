@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+<meta name="googlebot" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>مركز قيادة النشاط</title>
+<link rel="icon" href="data:,">
+<style>
+  #gate {
+    color-scheme: dark;
+    position: fixed;
+    inset: 0;
+    z-index: 2147483647;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    overflow: auto;
+    background: radial-gradient(1200px 600px at 80% -10%, #14263d 0%, #0a111c 45%, #070c14 100%);
+    font-family: "GT America", -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, sans-serif;
+  }
+  #gate * { box-sizing: border-box; }
+  #gate .gate-box {
+    width: 100%;
+    max-width: 430px;
+    background: linear-gradient(180deg, rgba(23,35,52,.96), rgba(14,22,34,.96));
+    border: 1px solid rgba(120,180,255,.14);
+    border-radius: 22px;
+    padding: 30px 26px 24px;
+    box-shadow: 0 30px 80px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.04);
+  }
+  #gate .gate-eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 12px; letter-spacing: .02em;
+    color: #7fd7ff; background: rgba(60,180,255,.09);
+    border: 1px solid rgba(80,190,255,.22);
+    padding: 5px 11px; border-radius: 999px; margin-bottom: 16px;
+  }
+  #gate .gate-dot { width: 7px; height: 7px; border-radius: 50%; background: #4fd1c5; box-shadow: 0 0 10px #4fd1c5; }
+  #gate h1 { font-size: 24px; line-height: 1.35; margin: 0 0 8px; font-weight: 600; color: #e7eef7; }
+  #gate p.lead { margin: 0 0 22px; font-size: 14px; line-height: 1.7; color: #9fb2c8; }
+  #gate label { display: block; font-size: 13px; color: #b9c9db; margin-bottom: 8px; }
+  #gate input[type=password] {
+    width: 100%; padding: 13px 14px; border-radius: 12px;
+    border: 1px solid rgba(140,190,255,.22);
+    background: rgba(8,14,22,.85); color: #eaf2fb;
+    font-size: 15px; font-family: inherit; outline: none;
+  }
+  #gate input[type=password]:focus { border-color: rgba(110,200,255,.65); box-shadow: 0 0 0 3px rgba(80,180,255,.12); }
+  #gate button {
+    width: 100%; margin-top: 14px; padding: 13px 14px; border-radius: 12px; border: 0;
+    background: linear-gradient(135deg, #3ec7ff, #7c6bff); color: #06121d;
+    font-size: 15px; font-weight: 700; font-family: inherit; cursor: pointer;
+  }
+  #gate button:disabled { opacity: .6; cursor: default; }
+  #gate #err { margin-top: 12px; font-size: 13px; color: #ff9aa8; min-height: 18px; }
+  #gate .gate-foot { margin-top: 18px; font-size: 12px; line-height: 1.7; color: #6f8299; border-top: 1px solid rgba(140,190,255,.1); padding-top: 14px; }
+</style>
+</head>
+<body>
+<div id="gate">
+  <div class="gate-box">
+    <span class="gate-eyebrow"><span class="gate-dot"></span> نسخة محفوظة ومشفّرة</span>
+    <h1>مركز قيادة النشاط</h1>
+    <p class="lead">دي نسخة من اللوحة محفوظة في الريبو. محتواها مشفّر في المتصفح، ومحتاج كلمة السر اللي معاك عشان يفتح.</p>
+    <form id="gateform" autocomplete="off">
+      <label for="pass">كلمة السر</label>
+      <input id="pass" type="password" name="pass" autocomplete="current-password" spellcheck="false" required>
+      <button id="open" type="submit">فتح</button>
+      <div id="err" role="status" aria-live="polite"></div>
+    </form>
+    <div class="gate-foot">الصفحة نفسها (الكود والتصميم) ظاهرة لأي حد يفتح الريبو. اللي مستخبي هو المحتوى بس، والقفل ده على الملف مش تسجيل دخول.</div>
+  </div>
+</div>
+<div id="root"></div>
+<script>
+(function () {
+  var gate = document.getElementById('gate');
+  var form = document.getElementById('gateform');
+  var input = document.getElementById('pass');
+  var button = document.getElementById('open');
+  var err = document.getElementById('err');
+
+  function b64ToBytes(s) {
+    var bin = atob(s), out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  function fail(message) {
+    err.textContent = message;
+    button.disabled = false;
+    input.disabled = false;
+    input.select();
+  }
+
+  function boot(payload) {
+    var nodes = payload.nodes || {};
+    var seq = typeof payload.seq === 'number' ? payload.seq : 0;
+    window.instinctFile = Object.freeze({
+      initialRoute: decodeURIComponent((location.hash || '#/').slice(1) || '/'),
+      route: function (path) {
+        if (typeof path === 'string' && path.charAt(0) === '/' && path.slice(0, 2) !== '//' && path.length <= 2048) {
+          try { history.replaceState(null, '', '#' + path); } catch (e) {}
+        }
+      },
+      asset: function (path) { return path; },
+      request: function (method) {
+        if (method === 'live.read') {
+          return Promise.resolve({ status: 'ok', seq: seq, data: JSON.stringify({ nodes: nodes }) });
+        }
+        return Promise.resolve({ status: 'unknown' });
+      },
+      live: {
+        subscribe: function () { return function () {}; },
+        hold: function () {},
+        reveal: function () {}
+      }
+    });
+
+    window.addEventListener('hashchange', function () {
+      try {
+        window.dispatchEvent(new CustomEvent('instinct-route', { detail: decodeURIComponent((location.hash || '#/').slice(1) || '/') }));
+      } catch (e) {}
+    });
+
+    gate.parentNode.removeChild(gate);
+
+    var link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = 'main.css';
+    link.onload = function () {
+      var script = document.createElement('script');
+      script.src = 'main.js';
+      document.body.appendChild(script);
+    };
+    link.onerror = function () { err.textContent = 'مش قادر أحمّل ملفات الصفحة.'; };
+    document.head.appendChild(link);
+  }
+
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+    var pass = input.value;
+    if (!pass) return;
+    button.disabled = true;
+    input.disabled = true;
+    err.textContent = '';
+    fetch('data.enc', { cache: 'no-store' }).then(function (response) {
+      if (!response.ok) throw new Error('fetch');
+      return response.json();
+    }).then(function (envelope) {
+      var enc = new TextEncoder();
+      return crypto.subtle.importKey('raw', enc.encode(pass), 'PBKDF2', false, ['deriveKey']).then(function (material) {
+        return crypto.subtle.deriveKey(
+          { name: 'PBKDF2', salt: b64ToBytes(envelope.salt), iterations: envelope.iter, hash: 'SHA-256' },
+          material,
+          { name: 'AES-GCM', length: 256 },
+          false,
+          ['decrypt']
+        );
+      }).then(function (key) {
+        return crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64ToBytes(envelope.iv) }, key, b64ToBytes(envelope.ct));
+      }).then(function (plain) {
+        return JSON.parse(new TextDecoder().decode(plain));
+      });
+    }).then(function (payload) {
+      boot(payload);
+    }).catch(function () {
+      fail('كلمة السر غلط، أو الملف مش قادر يتقرأ.');
+    });
+  });
+
+  input.focus();
+})();
+</script>
+</body>
+</html>
